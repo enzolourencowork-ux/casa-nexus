@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lourenço</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+<style>
+  :root {
+    --bg: #f6f5f1; --surface: #ffffff; --ink: #1d1f1c; --muted: #6b6f68; --line: #e3e1da;
+    --accent: #1f6b4a; --accent-ink: #ffffff; --bubble-user: #1f6b4a; --bubble-bot: #ffffff;
+    --pos: #1f7a4d; --neg: #b3402e; --warn: #b7791f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141614; --surface: #1d201d; --ink: #e9ebe6; --muted: #9aa096; --line: #2e322d;
+      --accent: #3fae7c; --accent-ink: #0d1a13; --bubble-user: #2a6e50; --bubble-bot: #1d201d;
+      --pos: #5cc791; --neg: #ef7b67; --warn: #e2b04f;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: grid; grid-template-columns: 1fr 340px; height: 100dvh;
+  }
+  main { display: flex; flex-direction: column; min-width: 0; height: 100dvh; }
+  header { display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--line); }
+  .logo { width: 36px; height: 36px; border-radius: 10px; background: var(--accent); color: var(--accent-ink);
+          display: grid; place-items: center; font-weight: 700; font-size: 18px; }
+  header h1 { font-size: 17px; margin: 0; }
+  header p { margin: 0; color: var(--muted); font-size: 13px; }
+  header button { margin-left: auto; white-space: nowrap; }
+  #chat { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+  .msg { max-width: min(680px, 88%); padding: 10px 14px; border-radius: 14px; overflow-wrap: anywhere; }
+  .msg.user { align-self: flex-end; background: var(--bubble-user); color: #fff; border-bottom-right-radius: 4px; white-space: pre-wrap; }
+  .msg.bot { align-self: flex-start; background: var(--bubble-bot); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+  .msg.bot p { margin: 0 0 8px; } .msg.bot p:last-child { margin-bottom: 0; }
+  .msg.bot table { border-collapse: collapse; margin: 6px 0; font-variant-numeric: tabular-nums; }
+  .msg.bot th, .msg.bot td { border-bottom: 1px solid var(--line); padding: 4px 10px 4px 0; text-align: left; }
+  .msg.bot ul, .msg.bot ol { margin: 4px 0; padding-left: 20px; }
+  .msg.erro { align-self: center; color: var(--neg); font-size: 14px; }
+  .acoes { display: block; margin-top: 6px; color: var(--muted); font-size: 12px; }
+  .pensando { color: var(--muted); font-style: italic; }
+  .sugestoes { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 20px 8px; }
+  .sugestoes button { font-size: 13px; }
+  form { display: flex; gap: 8px; padding: 12px 20px 18px; }
+  textarea { flex: 1; resize: none; font: inherit; color: var(--ink); background: var(--surface);
+             border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; min-height: 44px; max-height: 160px; }
+  textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  button { font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--line);
+           background: var(--surface); color: var(--ink); padding: 8px 12px; }
+  button.primario { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; padding: 0 18px; }
+  button:disabled { opacity: .5; cursor: default; }
+  aside { border-left: 1px solid var(--line); background: var(--surface); overflow-y: auto; padding: 18px; height: 100dvh; }
+  aside h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 18px 0 8px; }
+  aside h2:first-child { margin-top: 0; }
+  .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .kpi { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+  .kpi span { display: block; font-size: 12px; color: var(--muted); }
+  .kpi strong { font-size: 16px; font-variant-numeric: tabular-nums; }
+  .kpi.full { grid-column: 1 / -1; }
+  .pos { color: var(--pos); } .neg { color: var(--neg); }
+  .linha { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; padding: 3px 0; font-variant-numeric: tabular-nums; }
+  .linha small { color: var(--muted); }
+  .linha > span:last-child { white-space: nowrap; }
+  .barra { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin: 2px 0 8px; }
+  .barra i { display: block; height: 100%; background: var(--accent); }
+  .barra i.atencao { background: var(--warn); } .barra i.estourado { background: var(--neg); }
+  .vazio { color: var(--muted); font-size: 13px; }
+  @media (max-width: 860px) {
+    body { grid-template-columns: 1fr; height: auto; }
+    main { height: 100dvh; }
+    aside { border-left: 0; border-top: 1px solid var(--line); height: auto; padding: 16px; }
+    #chat, form, .sugestoes, header { padding-left: 16px; padding-right: 16px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="logo">L</div>
+    <div><h1>Lourenço</h1><p>Seu gerente financeiro pessoal</p></div>
+    <button id="nova" type="button" title="Começar uma nova conversa">Nova conversa</button>
+  </header>
+  <div id="chat" aria-live="polite"></div>
+  <div class="sugestoes" id="sugestoes">
+    <button type="button">Recebi meu salário de R$ 5.000 hoje</button>
+    <button type="button">Gastei 87,50 no mercado</button>
+    <button type="button">Como estão meus gastos este mês?</button>
+    <button type="button">Quero juntar R$ 10 mil para uma viagem até dezembro de 2027</button>
+  </div>
+  <form id="form">
+    <textarea id="entrada" rows="1" placeholder="Conte um gasto, uma receita ou pergunte algo…" autofocus></textarea>
+    <button class="primario" id="enviar" type="submit">Enviar</button>
+  </form>
+</main>
+<aside id="painel"><p class="vazio">Carregando…</p></aside>
+
+<script>
+const chat = document.getElementById('chat');
+const form = document.getElementById('form');
+const entrada = document.getElementById('entrada');
+const enviar = document.getElementById('enviar');
+const brl = v => (v ?? 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NOMES = {
+  registrar_transacao: 'registrou transação', listar_transacoes: 'consultou transações',
+  editar_transacao: 'editou transação', excluir_transacao: 'excluiu transação',
+  resumo_financeiro: 'gerou resumo', definir_orcamento: 'definiu orçamento',
+  status_orcamentos: 'conferiu orçamentos', criar_meta: 'criou meta', movimentar_meta: 'movimentou meta',
+  listar_metas: 'consultou metas', excluir_meta: 'excluiu meta',
+};
+
+function md(texto) {
+  if (window.marked && window.DOMPurify) return DOMPurify.sanitize(marked.parse(texto));
+  // Sem as bibliotecas (offline): negrito, itálico e quebras de linha básicos.
+  return '<p>' + esc(texto)
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|\W)_(.+?)_(?=\W|$)/g, '$1<em>$2</em>')
+    .replace(/\n/g, '<br>') + '</p>';
+}
+
+function adicionar(tipo, conteudo, acoes) {
+  const div = document.createElement('div');
+  div.className = 'msg ' + tipo;
+  if (tipo === 'bot') {
+    div.innerHTML = md(conteudo);
+    const unicas = [...new Set(acoes || [])];
+    if (unicas.length) {
+      const s = document.createElement('small');
+      s.className = 'acoes';
+      s.textContent = '⚙ ' + unicas.map(a => NOMES[a] || a).join(' · ');
+      div.appendChild(s);
+    }
+  } else {
+    div.textContent = conteudo;
+  }
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+  return div;
+}
+
+async function mandar(texto) {
+  texto = texto.trim();
+  if (!texto) return;
+  document.getElementById('sugestoes').hidden = true;
+  adicionar('user', texto);
+  entrada.value = ''; ajustar();
+  enviar.disabled = true;
+  const pensando = adicionar('bot', '');
+  pensando.innerHTML = '<span class="pensando">Lourenço está pensando…</span>';
+  try {
+    const r = await fetch('/api/chat', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mensagem: texto }),
+    });
+    const dados = await r.json();
+    pensando.remove();
+    if (!r.ok) adicionar('erro', dados.erro || 'Algo deu errado.');
+    else { adicionar('bot', dados.resposta, dados.acoes); if (dados.acoes?.length) carregarPainel(); }
+  } catch (e) {
+    pensando.remove();
+    adicionar('erro', 'Não consegui falar com o servidor.');
+  } finally {
+    enviar.disabled = false; entrada.focus();
+  }
+}
+
+function ajustar() { entrada.style.height = 'auto'; entrada.style.height = Math.min(entrada.scrollHeight, 160) + 'px'; }
+
+form.addEventListener('submit', e => { e.preventDefault(); mandar(entrada.value); });
+entrada.addEventListener('input', ajustar);
+entrada.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!enviar.disabled) mandar(entrada.value); }
+});
+document.querySelectorAll('#sugestoes button').forEach(b => b.addEventListener('click', () => mandar(b.textContent)));
+document.getElementById('nova').addEventListener('click', async () => {
+  await fetch('/api/nova-conversa', { method: 'POST' });
+  chat.innerHTML = ''; boasVindas();
+  document.getElementById('sugestoes').hidden = false;
+});
+
+async function carregarPainel() {
+  const p = document.getElementById('painel');
+  try {
+    const d = await (await fetch('/api/painel')).json();
+    const r = d.resumo;
+    const mes = new Date(r.periodo.inicio + 'T12:00').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+    let h = `<h2>Resumo de ${esc(mes)}</h2><div class="kpis">
+      <div class="kpi"><span>Receitas</span><strong class="pos">${brl(r.receitas)}</strong></div>
+      <div class="kpi"><span>Despesas</span><strong class="neg">${brl(r.despesas)}</strong></div>
+      <div class="kpi full"><span>Saldo do mês${r.taxa_poupanca_pct != null ? ` · poupança ${r.taxa_poupanca_pct}%` : ''}</span>
+        <strong class="${r.saldo_periodo < 0 ? 'neg' : 'pos'}">${brl(r.saldo_periodo)}</strong></div></div>`;
+
+    h += '<h2>Para onde foi o dinheiro</h2>';
+    h += r.despesas_por_categoria.length
+      ? r.despesas_por_categoria.map(c => `<div class="linha"><span>${esc(c.categoria)}</span><span>${brl(c.total)} <small>${c.pct}%</small></span></div>`).join('')
+      : '<p class="vazio">Nenhuma despesa este mês.</p>';
+
+    h += '<h2>Orçamentos</h2>';
+    h += d.orcamentos.length
+      ? d.orcamentos.map(o => `<div class="linha"><span>${esc(o.categoria)}</span><span>${brl(o.gasto)} <small>/ ${brl(o.limite)}</small></span></div>
+          <div class="barra"><i class="${o.situacao}" style="width:${Math.min(o.uso_pct, 100)}%"></i></div>`).join('')
+      : '<p class="vazio">Peça: "limite de R$ 800 para mercado".</p>';
+
+    h += '<h2>Metas</h2>';
+    h += d.metas.length
+      ? d.metas.map(m => `<div class="linha"><span>${esc(m.nome)}</span><span>${brl(m.guardado)} <small>/ ${brl(m.alvo)}</small></span></div>
+          <div class="barra"><i style="width:${Math.min(m.progresso_pct, 100)}%"></i></div>`).join('')
+      : '<p class="vazio">Nenhuma meta ainda.</p>';
+
+    h += '<h2>Últimas transações</h2>';
+    h += d.recentes.length
+      ? d.recentes.map(t => `<div class="linha"><span>${esc(t.descricao || t.categoria)} <small>${t.data.slice(8)}/${t.data.slice(5,7)}</small></span>
+          <span class="${t.tipo === 'receita' ? 'pos' : 'neg'}">${t.tipo === 'receita' ? '+' : '−'}${brl(t.valor)}</span></div>`).join('')
+      : '<p class="vazio">Nada registrado ainda.</p>';
+    p.innerHTML = h;
+  } catch (e) {
+    p.innerHTML = '<p class="vazio">Não consegui carregar o painel.</p>';
+  }
+}
+
+function boasVindas() {
+  adicionar('bot', 'Olá! Eu sou o **Lourenço**, seu gerente financeiro. Me conte seus gastos e receitas do jeito que falaria com um amigo, que eu organizo tudo, acompanho seus orçamentos e metas e te ajudo a decidir melhor.');
+}
+
+boasVindas();
+carregarPainel();
+</script>
+</body>
+</html>
