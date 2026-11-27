@@ -1,0 +1,25 @@
+# Blueprint do Render: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: lourenco
+    runtime: python
+    plan: starter            # o disco persistente exige um plano pago
+    buildCommand: pip install -r requirements.txt
+    # 1 worker: as conversas ficam na memória do processo.
+    startCommand: gunicorn -w 1 --threads 8 -t 300 -b 0.0.0.0:$PORT lourenco.app:app
+    healthCheckPath: /saude
+    disk:
+      name: dados
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: LOURENCO_DB
+        value: /var/data/lourenco.db
+      - key: LOURENCO_PRODUCAO
+        value: "1"
+      - key: LOURENCO_SECRET
+        generateValue: true
+      - key: LOURENCO_SENHA
+        sync: false            # o Render pede o valor na criação
+      - key: ANTHROPIC_API_KEY
+        sync: false
