@@ -6,39 +6,50 @@
 <title>Lourenço</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Lourenço">
-<meta name="theme-color" content="#1f6b4a">
+<meta name="theme-color" content="#2f2c27">
 <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" as="image" href="/static/capa.jpg">
 <style>
-  :root { --bg:#f6f5f1; --surface:#fff; --ink:#1d1f1c; --muted:#6b6f68; --line:#e3e1da; --accent:#1f6b4a; --accent-ink:#fff; --neg:#b3402e; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg:#141614; --surface:#1d201d; --ink:#e9ebe6; --muted:#9aa096; --line:#2e322d; --accent:#3fae7c; --accent-ink:#0d1a13; --neg:#ef7b67; }
-  }
+  :root { --fundo:#2f2c27; --accent:#1f6b4a; --accent-ink:#fff; --erro:#ffb4a6; }
   * { box-sizing: border-box; }
-  body { margin:0; min-height:100dvh; display:grid; place-items:center; background:var(--bg); color:var(--ink);
-         font:16px/1.5 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
-         padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom); }
-  form { width:100%; max-width:340px; display:flex; flex-direction:column; gap:14px; text-align:center; }
-  img { width:76px; height:76px; border-radius:18px; margin:0 auto; }
-  h1 { margin:4px 0 0; font-size:24px; } p { margin:0; color:var(--muted); }
-  input { font:inherit; font-size:17px; padding:13px 14px; border-radius:12px; border:1px solid var(--line); background:var(--surface); color:var(--ink); }
-  input:focus { outline:2px solid var(--accent); outline-offset:-1px; }
-  button { font:inherit; font-weight:600; padding:13px; border-radius:12px; border:0; background:var(--accent); color:var(--accent-ink); }
-  .erro { color:var(--neg); min-height:1.5em; font-size:14px; }
+  html, body { margin:0; height:100%; }
+  body {
+    height:100dvh; color:#fff; background:var(--fundo); overflow:hidden;
+    font:16px/1.5 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+    display:flex; flex-direction:column;
+  }
+  /* Arte em cima, ocupando o espaço que sobra; formulário embaixo, sem cobrir os personagens. */
+  .capa { position:relative; flex:1; min-height:0; }
+  .capa img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 22%; display:block; }
+  .capa::after { content:""; position:absolute; left:0; right:0; bottom:0; height:56px;
+    background:linear-gradient(to bottom, rgba(47,44,39,0), var(--fundo)); }
+  form { width:100%; max-width:420px; margin:0 auto; display:flex; flex-direction:column; gap:10px;
+         padding: 6px 16px calc(18px + env(safe-area-inset-bottom)); }
+  h1 { margin:0 0 2px; font-size:22px; letter-spacing:-.01em; }
+  h1 small { font-size:14px; font-weight:400; color:rgba(255,255,255,.7); margin-left:6px; }
+  input { font:inherit; font-size:17px; padding:12px 14px; border-radius:12px; border:1px solid rgba(255,255,255,.25);
+          background:rgba(255,255,255,.08); color:#fff; }
+  input::placeholder { color:rgba(255,255,255,.6); }
+  input:focus { outline:2px solid #3fae7c; outline-offset:-1px; }
+  button { font:inherit; font-weight:600; padding:12px; border-radius:12px; border:0; background:var(--accent); color:var(--accent-ink); }
+  .erro { color:var(--erro); font-size:14px; text-align:center; margin:0; }
+  .erro:empty { display:none; }
 </style>
 </head>
 <body>
+<div class="capa" aria-hidden="true"><img src="/static/capa.jpg" alt=""></div>
 <form method="post" action="/entrar">
-  <img src="/static/icons/apple-touch-icon.png" alt="">
-  <h1>Lourenço</h1>
-  <p>Seu gerente financeiro pessoal</p>
-  <input type="password" name="senha" placeholder="Senha" autocomplete="current-password" required autofocus>
+  <h1>Lourenço <small>seu gerente financeiro</small></h1>
+  <input type="password" name="senha" placeholder="Senha" autocomplete="current-password" required>
   <button type="submit">Entrar</button>
   <div class="erro" id="erro"></div>
 </form>
 <script>
+  // A capa já aparece aqui; não repetir a abertura logo depois do login.
+  try { sessionStorage.setItem('capa-vista', '1'); } catch {}
   const e = new URLSearchParams(location.search).get('erro');
   document.getElementById('erro').textContent =
     e === 'senha' ? 'Senha incorreta.' : e === 'bloqueado' ? 'Muitas tentativas. Espere 15 minutos.' : '';
